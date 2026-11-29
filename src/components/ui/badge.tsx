@@ -72,6 +72,7 @@ const STATUS_TONE: Record<string, Tone> = {
   retired: "neutral",
   // bills / invoices
   paid: "good",
+  partially_paid: "warn",
   void: "bad",
   sent: "warn",
   // fixed assets
