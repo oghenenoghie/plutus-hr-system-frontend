@@ -645,6 +645,17 @@ export const generalLedgerApi = {
   rejectJournalDraft: (id: string) => apiFetch<ManualJournalDraft>(`/general-ledger/journal-drafts/${id}/reject`, { method: "POST", body: {} }),
 };
 
+export const accountingCategoriesApi = {
+  list: (categoryType?: "income" | "expenditure") =>
+    apiFetch<AccountingCategory[]>(
+      `/accounting-categories${categoryType ? `?category_type=${categoryType}` : ""}`,
+    ),
+  create: (body: AccountingCategoryCreateBody) =>
+    apiFetch<AccountingCategory>("/accounting-categories", { method: "POST", body }),
+  update: (id: string, body: AccountingCategoryUpdateBody) =>
+    apiFetch<AccountingCategory>(`/accounting-categories/${id}`, { method: "PATCH", body }),
+};
+
 // --- accounting settings ---
 
 export const accountingSettingsApi = {
