@@ -1223,6 +1223,38 @@ export type AccountCategory =
   | "cost_of_sales"
   | "operating_expense";
 
+export interface AccountingCategory {
+  id: string;
+  org_id: string;
+  category_type: "income" | "expenditure";
+  code: string;
+  name: string;
+  description: string | null;
+  chart_account_id: string;
+  chart_account_code: string;
+  chart_account_number: string;
+  chart_account_name: string;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AccountingCategoryCreateBody {
+  category_type: "income" | "expenditure";
+  code: string;
+  name: string;
+  description?: string | null;
+  chart_account_id: string;
+}
+
+export interface AccountingCategoryUpdateBody {
+  name?: string;
+  description?: string | null;
+  chart_account_id?: string;
+  is_active?: boolean;
+}
+
 export interface ChartAccount {
   id: string;
   org_id: string;
@@ -1403,6 +1435,7 @@ export interface Bill {
   bill_date: string;
   due_date: string;
   expense_account_code: string;
+  accounting_category_id?: string | null;
   amount_minor: number;
   // How VAT applies, as on an invoice (absent from an older server, and
   // null on a bill whose VAT was typed in as an amount).
@@ -1442,6 +1475,7 @@ export interface BillCreateBody {
   bill_date: string;
   due_date: string;
   expense_account_code: string;
+  accounting_category_id?: string | null;
   amount_minor: number;
   vat_treatment?: VatTreatment | null;
   vat_rate_name?: string | null;
@@ -1491,6 +1525,7 @@ export interface Invoice {
   issue_date: string;
   due_date: string;
   revenue_account_code: string;
+  accounting_category_id?: string | null;
   // The net amount, before VAT. What the customer owes is total_minor.
   amount_minor: number;
   // How VAT applies, the rate's name as printed ("VAT 7.5%", "Zero-rated",
@@ -1576,6 +1611,7 @@ export interface InvoiceCreateBody {
   issue_date: string;
   due_date: string;
   revenue_account_code: string;
+  accounting_category_id?: string | null;
   // Net of VAT.
   amount_minor: number;
   description?: string | null;
