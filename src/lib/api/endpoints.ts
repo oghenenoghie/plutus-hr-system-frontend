@@ -31,6 +31,7 @@ import type {
   BenefitCreateBody,
   LoanCreateBody,
   Bill,
+  BillAttachment,
   BillCreateBody,
   BillPayment,
   Branch,
@@ -717,6 +718,9 @@ export const billsApi = {
           },
     ),
   payments: (id: string) => apiFetch<BillPayment[]>(`/bills/${id}/payments`),
+  attachments: (id: string) => apiFetch<BillAttachment[]>(`/bills/${id}/attachments`),
+  uploadAttachment: (id: string, form: FormData) =>
+    uploadFile<BillAttachment>(`/bills/${id}/attachments/upload`, form),
   reversePayment: (id: string, paymentId: string, reason: string) =>
     apiFetch<Bill>(`/bills/${id}/payments/${paymentId}/reverse`, {
       method: "POST",
