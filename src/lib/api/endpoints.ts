@@ -135,6 +135,7 @@ import type {
   InventoryWarehouseBody,
   Invoice,
   InvoiceCreateBody,
+  InvoicePayments,
   VatOptions,
   VatReport,
   IssueBranch,
@@ -761,11 +762,13 @@ export const invoicesApi = {
     apiFetch<Invoice>("/invoices", { method: "POST", body }),
   send: (id: string) =>
     apiFetch<Invoice>(`/invoices/${id}/send`, { method: "POST", body: {} }),
-  pay: (id: string, cash_account_code = "cash") =>
-    apiFetch<Invoice>(`/invoices/${id}/pay`, {
-      method: "POST",
-      body: { cash_account_code },
-    }),
+  pay: (id: string) =>
+    apiFetch<Invoice>(`/invoices/${id}/pay`, { method: "POST", body: {} }),
+  payments: (id: string) => apiFetch<InvoicePayments>(`/invoices/${id}/payments`),
+  receivePayment: (id: string, body: { amount_minor: number; cash_account_code: string }) =>
+    apiFetch<{ payment_id: string; amount_minor: number; amount_received_minor: number; balance_due_minor: number; invoice_status: string }>(`/invoices/${id}/payments`, { method: "POST", body }),
+  reversePayment: (id: string, paymentId: string, reason: string) =>
+    apiFetch<{ reversal_id: string; amount_received_minor: number; balance_due_minor: number; invoice_status: string }>(`/invoices/${id}/payments/${paymentId}/reverse`, { method: "POST", body: { reason } }),
   void: (id: string) =>
     apiFetch<Invoice>(`/invoices/${id}/void`, { method: "POST", body: {} }),
   downloadPdf: (id: string, filename: string) =>

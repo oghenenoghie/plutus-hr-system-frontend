@@ -2252,13 +2252,26 @@ export interface VendorStatementLine {
   running_balance_minor: number;
 }
 
+export interface CustomerStatementTransaction {
+  transaction_type: string;
+  transaction_date: string;
+  reference: string;
+  description: string;
+  debit_minor: number;
+  credit_minor: number;
+  balance_minor: number;
+}
+
 export interface CustomerStatementLine {
   invoice_id: string;
   invoice_number: string;
   issue_date: string;
   amount_minor: number;
+  amount_received_minor: number;
+  balance_due_minor: number;
   status: InvoiceStatus;
   running_balance_minor: number;
+  transactions: CustomerStatementTransaction[];
 }
 
 // --- credit notes ---
@@ -3812,3 +3825,20 @@ export interface OutstandingOrders {
 }
 
 export type InventoryReportFormat = "csv" | "pdf";
+
+export interface InvoiceReceipt {
+  id: string;
+  payment_date: string;
+  amount_minor: number;
+  cash_account_code: string;
+  reversed: boolean;
+  reversal_id: string | null;
+  description: string;
+}
+export interface InvoicePayments {
+  invoice_id: string;
+  total_minor: number;
+  amount_received_minor: number;
+  balance_due_minor: number;
+  payments: InvoiceReceipt[];
+}
