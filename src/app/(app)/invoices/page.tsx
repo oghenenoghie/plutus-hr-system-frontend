@@ -51,7 +51,8 @@ export default function InvoicesPage() {
   const [creditingInvoice, setCreditingInvoice] = useState<Invoice | null>(
     null,
   );
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const [receiptingInvoice, setReceiptingInvoice] = useState<Invoice | null>(null);  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [emailingInvoice, setEmailingInvoice] = useState<Invoice | null>(null);
 
   const customerNameById = new Map(
