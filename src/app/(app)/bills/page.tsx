@@ -665,12 +665,8 @@ function BillPaymentModal({
   const [error, setError] = useState("");
   const [cashAccountCode, setCashAccountCode] = useState("");
   const bankAccounts = useApiResource(() => companyBankAccountsApi.list());
-
-  useEffect(() => {
-    if (!cashAccountCode && bankAccounts.data?.length) {
-      setCashAccountCode(bankAccounts.data[0].chart_account_code);
-    }
-  }, [cashAccountCode, bankAccounts.data]);
+  const selectedCashAccountCode =
+    cashAccountCode || bankAccounts.data?.[0]?.chart_account_code || "";
 
   useEffect(() => {
     let active = true;
@@ -690,7 +686,7 @@ function BillPaymentModal({
     setSubmitting(true);
     setError("");
     try {
-      await billsApi.pay(bill.id, amountMinor, cashAccountCode || undefined);
+      await billsApi.pay(bill.id, amountMinor, selectedCashAccountCode || undefined);
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? String(err.detail ?? err.message) : "Payment failed.");
@@ -737,7 +733,7 @@ function BillPaymentModal({
             <Label htmlFor="bill-payment-account">Pay from bank account</Label>
             <Select
               id="bill-payment-account"
-              value={cashAccountCode}
+              value={selectedCashAccountCode}
               onChange={(event) => setCashAccountCode(event.target.value)}
               disabled={bankAccounts.loading || (bankAccounts.data ?? []).length === 0}
               required
@@ -752,7 +748,7 @@ function BillPaymentModal({
             {!bankAccounts.loading && (bankAccounts.data ?? []).length === 0 ? (
               <p className="text-xs text-ink-soft">No company bank accounts are configured. Add one under Bank Reconciliation before recording this payment.</p>
             ) : null}
-            <Button onClick={recordPayment} disabled={submitting || bankAccounts.loading || !cashAccountCode}>
+            <Button onClick={recordPayment} disabled={submitting || bankAccounts.loading || !selectedCashAccountCode}>
               {submitting ? "Saving…" : "Record payment"}
             </Button>
           </div>
