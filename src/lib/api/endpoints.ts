@@ -135,7 +135,6 @@ import type {
   InventoryWarehouseBody,
   Invoice,
   InvoiceCreateBody,
-  InvoicePayments,
   VatOptions,
   VatReport,
   IssueBranch,
