@@ -1021,38 +1021,17 @@ export interface OvertimeCreateBody {
 
 // --- benefits ---
 
-export interface BenefitCreateBody {
-  name: string;
-  frequency: BenefitFrequency;
-  effective_date: string;
-  description?: string | null;
-  value_minor?: number | null;
-  end_date?: string | null;
-}
-
-export interface Benefit {
-  id: string;
-  employee_id: string;
-  name: string;
-  description: string | null;
-  value_minor: number | null;
-  frequency: BenefitFrequency;
-  effective_date: string;
-  end_date: string | null;
-  created_at: string;
-}
+export type BenefitApplicationStatus = "pending" | "approved" | "rejected";
 
 export interface BenefitPlan {
   id: string;
   name: string;
-  description: string | null;
   frequency: BenefitFrequency;
+  description: string | null;
   default_employee_cost_minor: number | null;
   employer_cost_minor: number | null;
   created_at: string;
 }
-
-export type BenefitApplicationStatus = "pending" | "approved" | "rejected";
 
 export interface BenefitApplicationCreateBody {
   plan_id: string;
@@ -1073,6 +1052,27 @@ export interface BenefitApplication {
   reviewed_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface BenefitCreateBody {
+  name: string;
+  frequency: BenefitFrequency;
+  effective_date: string;
+  description?: string | null;
+  value_minor?: number | null;
+  end_date?: string | null;
+}
+
+export interface Benefit {
+  id: string;
+  employee_id: string;
+  name: string;
+  description: string | null;
+  value_minor: number | null;
+  frequency: BenefitFrequency;
+  effective_date: string;
+  end_date: string | null;
+  created_at: string;
 }
 
 // --- contractors ---
@@ -1556,11 +1556,11 @@ export interface Bill {
   id: string;
   org_id: string;
   vendor_id: string;
+  accounting_category_id: string | null;
   bill_number: string;
   bill_date: string;
   due_date: string;
   expense_account_code: string;
-  accounting_category_id?: string | null;
   amount_minor: number;
   // How VAT applies, as on an invoice (absent from an older server, and
   // null on a bill whose VAT was typed in as an amount).
@@ -1609,11 +1609,11 @@ export interface BillPayment {
 
 export interface BillCreateBody {
   vendor_id: string;
+  accounting_category_id?: string | null;
   bill_number: string;
   bill_date: string;
   due_date: string;
   expense_account_code: string;
-  accounting_category_id?: string | null;
   amount_minor: number;
   vat_treatment?: VatTreatment | null;
   vat_rate_name?: string | null;
@@ -1659,11 +1659,11 @@ export interface Invoice {
   id: string;
   org_id: string;
   customer_id: string;
+  accounting_category_id: string | null;
   invoice_number: string;
   issue_date: string;
   due_date: string;
   revenue_account_code: string;
-  accounting_category_id?: string | null;
   // The net amount, before VAT. What the customer owes is total_minor.
   amount_minor: number;
   // How VAT applies, the rate's name as printed ("VAT 7.5%", "Zero-rated",
@@ -1674,6 +1674,8 @@ export interface Invoice {
   vat_rate_ppm: number;
   vat_minor: number;
   total_minor: number;
+  amount_paid_minor?: number;
+  balance_due_minor?: number;
   description: string | null;
   status: InvoiceStatus;
   paid_at: string | null;
@@ -1744,12 +1746,12 @@ export interface VatReport {
 
 export interface InvoiceCreateBody {
   customer_id: string;
+  accounting_category_id?: string | null;
   // Left blank, the next number in the sequence (INV-0001, ...).
   invoice_number?: string | null;
   issue_date: string;
   due_date: string;
   revenue_account_code: string;
-  accounting_category_id?: string | null;
   // Net of VAT.
   amount_minor: number;
   description?: string | null;
