@@ -170,10 +170,8 @@ import type {
   LeaveBalance,
   LeaveRequest,
   LedgerEntry,
-  LedgerReconciliationStatus,
-  LedgerAutoMatchResult,
+  LedgerReconciliationHistory,
   LedgerStatementLine,
-  LedgerStatementLineImport,
   Loan,
   MembershipCreateBody,
   MembershipCreateOut,
@@ -797,8 +795,11 @@ export const invoicesApi = {
     apiFetch<Invoice>("/invoices", { method: "POST", body }),
   send: (id: string) =>
     apiFetch<Invoice>(`/invoices/${id}/send`, { method: "POST", body: {} }),
-  pay: (id: string) =>
-    apiFetch<Invoice>(`/invoices/${id}/pay`, { method: "POST", body: {} }),
+  pay: (id: string, cash_account_code = "cash", amount_minor?: number) =>
+    apiFetch<Invoice>(`/invoices/${id}/pay`, {
+      method: "POST",
+      body: { cash_account_code, ...(amount_minor === undefined ? {} : { amount_minor }) },
+    }),
   payments: (id: string) => apiFetch<InvoicePayments>(`/invoices/${id}/payments`),
   receivePayment: (id: string, body: { amount_minor: number; cash_account_code: string }) =>
     apiFetch<{ payment_id: string; amount_minor: number; amount_received_minor: number; balance_due_minor: number; invoice_status: string }>(`/invoices/${id}/payments`, { method: "POST", body }),
@@ -1622,38 +1623,21 @@ export const creditNotesApi = {
 };
 
 // --- ledger bank reconciliation (org-wide, by chart-of-accounts code) ---
+// Frozen (audit A16): read-only history. Reconcile through
+// companyBankAccountsApi instead; the backend refuses writes here.
 
 export const ledgerReconciliationApi = {
-  importLines: (accountCode: string, lines: LedgerStatementLineImport[]) =>
-    apiFetch<LedgerStatementLine[]>("/bank-reconciliation/statement-lines", {
-      method: "POST",
-      body: { account_code: accountCode, lines },
-    }),
-  match: (lineId: string, ledgerEntryId: string) =>
-    apiFetch<LedgerStatementLine>(
-      `/bank-reconciliation/statement-lines/${lineId}/match`,
-      {
-        method: "POST",
-        body: { ledger_entry_id: ledgerEntryId },
-      },
-    ),
-  unmatch: (lineId: string) =>
-    apiFetch<LedgerStatementLine>(
-      `/bank-reconciliation/statement-lines/${lineId}/unmatch`,
-      {
-        method: "POST",
-        body: {},
-      },
-    ),
-  status: (accountCode: string) =>
-    apiFetch<LedgerReconciliationStatus>(
-      `/bank-reconciliation/status?account_code=${encodeURIComponent(accountCode)}`,
-    ),
-  autoMatch: (accountCode: string) =>
-    apiFetch<LedgerAutoMatchResult>(
-      `/bank-reconciliation/auto-match?account_code=${encodeURIComponent(accountCode)}`,
-      { method: "POST", body: {} },
-    ),
+  history: () =>
+    apiFetch<LedgerReconciliationHistory>("/bank-reconciliation/history"),
+  statementLines: (params?: { accountCode?: string; unmatchedOnly?: boolean }) => {
+    const query = new URLSearchParams();
+    if (params?.accountCode) query.set("account_code", params.accountCode);
+    if (params?.unmatchedOnly) query.set("unmatched_only", "true");
+    const qs = query.toString();
+    return apiFetch<LedgerStatementLine[]>(
+      `/bank-reconciliation/statement-lines${qs ? `?${qs}` : ""}`,
+    );
+  },
 };
 
 // --- fixed asset transfers / revaluations / batch depreciation ---

@@ -4,8 +4,10 @@ import { useState } from "react";
 
 import { EmployeePicker } from "@/components/employee-picker";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { ConfirmActionButton } from "@/components/ui/confirm-action-button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-state";
 import { Modal } from "@/components/ui/modal";
 import { Input, Label } from "@/components/ui/input";
@@ -13,30 +15,51 @@ import { Select } from "@/components/ui/select";
 import { Table, Td, Th, Thead } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api/client";
-import { benefitsApi } from "@/lib/api/endpoints";
+import { useAuth } from "@/lib/auth/auth-context";
+import { benefitsApi, employeesApi } from "@/lib/api/endpoints";
 import { currencyLabel, formatDate, formatMoney, titleCase, toMinorUnits } from "@/lib/format";
 import { useApiResource } from "@/lib/hooks";
 import type { BenefitFrequency } from "@/lib/types";
 
 export default function BenefitsPage() {
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [employeeId, setEmployeeId] = useState("");
   const [adding, setAdding] = useState(false);
   const [endingId, setEndingId] = useState<string | null>(null);
   const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [ending, setEnding] = useState(false);
   const applications = useApiResource(() => benefitsApi.applications());
+  const applicationEmployees = useApiResource(() => employeesApi.list());
+  const applicationPlans = useApiResource(
+    () =>
+      user?.role === "manager" || user?.role === "department_manager"
+        ? benefitsApi.availablePlans()
+        : benefitsApi.plans(),
+    [user?.role],
+  );
+  const employeeNames = new Map(
+    (applicationEmployees.data ?? []).map((employee) => [employee.id, employee.full_name]),
+  );
+  const planNames = new Map(
+    (applicationPlans.data ?? []).map((plan) => [plan.id, plan.name]),
+  );
   const benefits = useApiResource(
     () => (employeeId ? benefitsApi.forEmployee(employeeId) : Promise.resolve([])),
     [employeeId],
   );
 
-  async function decideApplication(applicationId: string, approve: boolean) {
+  async function decideApplication(applicationId: string, decision: "approve" | "reject") {
     try {
-      if (approve) await benefitsApi.approveApplication(applicationId);
-      else await benefitsApi.rejectApplication(applicationId);
-      showToast(approve ? "Benefit application approved" : "Benefit application rejected", "good");
+      if (decision === "approve") {
+        await benefitsApi.approveApplication(applicationId);
+        showToast("Benefit application approved and enrolment created.", "good");
+      } else {
+        await benefitsApi.rejectApplication(applicationId);
+        showToast("Benefit application rejected.", "good");
+      }
       applications.reload();
+      benefits.reload();
     } catch (err) {
       showToast(err instanceof ApiError ? String(err.detail ?? err.message) : "Action failed.", "bad");
     }
@@ -65,27 +88,52 @@ export default function BenefitsPage() {
       />
 
       <Card className="mb-6">
-        <CardHeader title="Pending Benefit Applications" />
+        <CardHeader
+          title="Benefit Applications"
+          subtitle="Review employee requests. Enrolment is created only after final approval."
+        />
         {applications.loading ? <LoadingState /> : null}
         {applications.error ? <ErrorState message={applications.error} /> : null}
-        {applications.data && applications.data.filter((item) => item.status === "pending").length === 0 ? (
-          <EmptyState label="No pending benefit applications." />
+        {applications.data && applications.data.length === 0 ? (
+          <EmptyState label="No benefit applications to review." />
         ) : null}
-        {applications.data && applications.data.some((item) => item.status === "pending") ? (
+        {applications.data && applications.data.length > 0 ? (
           <Table>
-            <Thead><tr><Th>Employee</Th><Th>Plan</Th><Th>Requested Effective</Th><Th>Note</Th><Th>Status</Th><Th align="right">Actions</Th></tr></Thead>
+            <Thead>
+              <tr>
+                <Th>Employee</Th>
+                <Th>Plan reference</Th>
+                <Th>Requested effective date</Th>
+                <Th>Note</Th>
+                <Th>Status</Th>
+                <Th align="right">Actions</Th>
+              </tr>
+            </Thead>
             <tbody>
-              {applications.data.filter((item) => item.status === "pending").map((item) => (
-                <tr key={item.id}>
-                  <Td><span className="font-mono text-xs">{item.employee_id.slice(0, 8)}</span></Td>
-                  <Td><span className="font-mono text-xs">{item.plan_id.slice(0, 8)}</span></Td>
-                  <Td>{formatDate(item.requested_effective_date)}</Td>
-                  <Td>{item.note || "—"}</Td>
-                  <Td><span className="text-xs font-semibold">Pending</span></Td>
-                  <Td align="right"><div className="flex justify-end gap-2">
-                    <Button size="sm" onClick={() => decideApplication(item.id, true)}>Approve</Button>
-                    <Button size="sm" variant="secondary" onClick={() => decideApplication(item.id, false)}>Reject</Button>
-                  </div></Td>
+              {applications.data.map((application) => (
+                <tr key={application.id}>
+                  <Td>{employeeNames.get(application.employee_id) ?? ("Employee " + application.employee_id.slice(0, 8))}</Td>
+                  <Td>{planNames.get(application.plan_id) ?? ("Plan " + application.plan_id.slice(0, 8))}</Td>
+                  <Td>{formatDate(application.requested_effective_date)}</Td>
+                  <Td>{application.note || "—"}</Td>
+                  <Td><StatusBadge status={application.status} /></Td>
+                  <Td align="right">
+                    {application.status === "pending" ? (
+                      <div className="flex items-center justify-end gap-2">
+                        <Button size="md" onClick={() => decideApplication(application.id, "approve")}>
+                          Approve
+                        </Button>
+                        <ConfirmActionButton
+                          action={() => decideApplication(application.id, "reject")}
+                          label="Reject"
+                          tone="danger"
+                          confirmTitle="Reject this benefit application?"
+                          confirmMessage="No benefit enrolment or payroll deduction will be created."
+                          confirmLabel="Reject Application"
+                        />
+                      </div>
+                    ) : <span className="text-xs text-ink-soft">—</span>}
+                  </Td>
                 </tr>
               ))}
             </tbody>
@@ -161,36 +209,6 @@ export default function BenefitsPage() {
               ))}
             </tbody>
           </Table>
-        ) : null}
-      </Card>
-
-      <Card className="mb-6">
-        <CardHeader title="Benefit Applications" />
-        {applications.loading ? <LoadingState /> : null}
-        {applications.error ? <ErrorState message={applications.error} /> : null}
-        {!applications.loading && !applications.error && (applications.data ?? []).length === 0 ? (
-          <EmptyState label="No employee benefit applications have been submitted." />
-        ) : null}
-        {(applications.data ?? []).length > 0 ? (
-          <div className="flex flex-col gap-3">
-            {(applications.data ?? []).map((application) => (
-              <div key={application.id} className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border p-3">
-                <div>
-                  <div className="font-bold text-ink">Plan {application.plan_id}</div>
-                  <div className="text-[11px] text-ink-soft">Employee {application.employee_id} · Requested {formatDate(application.requested_effective_date)}</div>
-                  {application.note ? <p className="mt-1 text-[12px] text-ink-soft">{application.note}</p> : null}
-                  <div className="mt-1 text-[11px] font-bold uppercase text-ink-soft">{titleCase(application.status)}</div>
-                  {application.decision_note ? <p className="text-[11px] text-ink-soft">Decision: {application.decision_note}</p> : null}
-                </div>
-                {application.status === "pending" ? (
-                  <div className="flex gap-2">
-                    <Button size="md" onClick={() => decideApplication(application.id, true)}>Approve</Button>
-                    <Button size="md" variant="secondary" onClick={() => decideApplication(application.id, false)}>Reject</Button>
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </div>
         ) : null}
       </Card>
 
