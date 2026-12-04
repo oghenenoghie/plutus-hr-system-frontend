@@ -80,8 +80,8 @@ export default function StockOnHandPage() {
                 value={includeZero ? "all" : "nonzero"}
                 onChange={(event) => setIncludeZero(event.target.value === "all")}
               >
-                <option value="nonzero">Items in stock</option>
-                <option value="all">Include zero balances</option>
+                <option value="all">All tracked items</option>
+                <option value="nonzero">Items in stock only</option>
               </Select>
             </div>
           </form>

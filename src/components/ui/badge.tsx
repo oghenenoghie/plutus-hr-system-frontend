@@ -91,7 +91,8 @@ const STATUS_TONE: Record<string, Tone> = {
 
 // `label` replaces the status's own name where a screen calls it something
 // else (a locked pay run is "posted"); the tone still follows the status.
-export function StatusBadge({ status, label }: { status: string; label?: string }) {
-  const tone = STATUS_TONE[status] ?? "neutral";
-  return <Badge tone={tone}>{(label ?? status).replace(/_/g, " ")}</Badge>;
+export function StatusBadge({ status, label }: { status?: string | null; label?: string }) {
+  const safeStatus = status || "unknown";
+  const tone = STATUS_TONE[safeStatus] ?? "neutral";
+  return <Badge tone={tone}>{(label ?? safeStatus).replace(/_/g, " ")}</Badge>;
 }

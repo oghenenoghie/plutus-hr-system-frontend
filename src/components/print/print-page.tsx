@@ -8,8 +8,9 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { AuthGate } from "@/lib/auth/auth-gate";
 import type { Role } from "@/lib/types";
 
-// A document preview laid out for paper, outside the app sidebar and top bar.
-// The user reviews it first and opens the browser print dialog with Print.
+// A document laid out for paper (an invoice, a bill, a payroll register),
+// outside the app's sidebar and top bar. This page is the document preview;
+// printing only starts when the user explicitly chooses Print / Save as PDF.
 export function PrintPage({
   title,
   subtitle,
@@ -58,14 +59,17 @@ function PrintBody({
 }) {
   const router = useRouter();
   const { user } = useAuth();
+
   return (
     <div className="min-h-screen bg-surface print:bg-white">
       <div className="mx-auto flex max-w-[900px] items-center justify-between gap-3 px-6 pt-6 print:hidden">
         <Button variant="secondary" onClick={() => router.back()}>
           Back
         </Button>
-        <div className="flex items-center gap-3">
-          <p className="hidden text-xs text-ink-soft sm:block">Review this document before printing.</p>
+        <div className="flex flex-col items-end gap-1">
+          <p className="text-right text-xs text-ink-soft">
+            Preview the document below. Printing starts only when you choose this action.
+          </p>
           <Button
             onClick={() => {
               window.focus();
