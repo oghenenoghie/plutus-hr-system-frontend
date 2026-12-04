@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { EmployeePhotoField } from "@/components/employee-photo-field";
+import { ExpenseCategoryField, useExpenseCategoryChoice } from "@/components/expense-category-field";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export default function MyWorkspacePage() {
   const { showToast } = useToast();
   const [clockActionPending, setClockActionPending] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [expenseCategory, setExpenseCategory] = useState("");
+  const expenseCategory = useExpenseCategoryChoice();
   const [expenseDescription, setExpenseDescription] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
   const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -122,7 +123,7 @@ export default function MyWorkspacePage() {
     setExpenseSubmitting(true);
     try {
       await expensesApi.submit({
-        category: expenseCategory.trim(),
+        ...expenseCategory.body(),
         description: expenseDescription.trim(),
         amount_minor: toMinorUnits(expenseAmount),
         expense_date: expenseDate,
@@ -130,7 +131,7 @@ export default function MyWorkspacePage() {
         payment_method: expensePaymentMethod,
       });
       showToast("Expense claim submitted for approval.", "good");
-      setExpenseCategory("");
+      expenseCategory.reset();
       setExpenseDescription("");
       setExpenseAmount("");
       setExpenseReceiptUrl("");
@@ -393,16 +394,7 @@ export default function MyWorkspacePage() {
         <Card>
           <CardHeader title="Submit an Expense Claim" subtitle="Send a work expense for review and reimbursement." />
           <form onSubmit={submitExpenseClaim} className="flex flex-col gap-3">
-            <div>
-              <Label htmlFor="expense-category">Category</Label>
-              <Input
-                id="expense-category"
-                value={expenseCategory}
-                onChange={(event) => setExpenseCategory(event.target.value)}
-                placeholder="e.g. Travel, supplies, meals"
-                required
-              />
-            </div>
+            <ExpenseCategoryField choice={expenseCategory} placeholder="e.g. Travel, supplies, meals" />
             <div>
               <Label htmlFor="expense-description">Description</Label>
               <Textarea
@@ -462,7 +454,7 @@ export default function MyWorkspacePage() {
             </div>
             <Button
               type="submit"
-              disabled={expenseSubmitting || !expenseCategory.trim() || !expenseDescription.trim() || !expenseAmount || Number(expenseAmount) <= 0}
+              disabled={expenseSubmitting || !expenseCategory.ready || !expenseDescription.trim() || !expenseAmount || Number(expenseAmount) <= 0}
             >
               {expenseSubmitting ? "Submitting…" : "Submit Expense Claim"}
             </Button>
