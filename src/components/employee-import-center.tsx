@@ -123,7 +123,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,.xlsx,.xls,.xlsm,.tsv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           multiple
           className="sr-only"
           onChange={(event) => {
