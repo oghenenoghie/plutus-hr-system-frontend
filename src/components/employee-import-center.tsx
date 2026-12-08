@@ -82,17 +82,17 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
     let createdTotal = 0;
     const queued: { name: string; csv: string; id: string }[] = [];
     for (const file of files) {
-      if (!/\.csv$/i.test(file.name) && file.type !== "text/csv") {
+      if (!/\.(csv|tsv)$/i.test(file.name) && file.type !== "text/csv" && file.type !== "text/tab-separated-values") {
         setResults((current) => [...current, {
           id: fileId(file), name: file.name, status: "unsupported", created: 0, failed: 0,
-          message: "Unsupported format. Employee directory import currently accepts CSV files.",
+          message: "Unsupported format. Employee directory import currently accepts CSV and TSV files.",
         }]);
         continue;
       }
       try {
         const csv = await file.text();
         if (!csv.trim()) throw new Error("The file is empty.");
-        queued.push({ name: file.name, csv, id: fileId(file) });
+        queued.push({ name: file.name, csv: /\.tsv$/i.test(file.name) ? normalizePastedTable(csv) : csv, id: fileId(file) });
       } catch (error) {
         setResults((current) => [...current, {
           id: fileId(file), name: file.name, status: "failed", created: 0, failed: 0,
@@ -116,7 +116,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
     <Modal title="Import Employees" onClose={onClose}>
       <div className="flex flex-1 flex-col gap-4">
         <p className="text-[13px] text-ink-soft">
-          Add employee records from CSV files. Select files from your computer, drag and drop them below,
+          Add employee records from CSV files. Select CSV or TSV files from your computer, drag and drop them below,
           or paste CSV rows. Each file is processed independently so one failed file does not block the others.
         </p>
 
@@ -144,7 +144,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
           }}
           className={`rounded-panel border-2 border-dashed p-6 text-center transition-colors ${dragging ? "border-accent bg-surface-muted" : "border-border bg-surface"}`}
         >
-          <div className="text-sm font-bold">Drop CSV files here</div>
+          <div className="text-sm font-bold">Drop CSV or TSV files here</div>
           <p className="mt-1 text-xs text-ink-soft">Or browse your computer. Multiple files are supported.</p>
           <div className="mt-3">
             <Button type="button" variant="secondary" onClick={() => inputRef.current?.click()}>
