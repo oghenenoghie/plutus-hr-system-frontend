@@ -4,11 +4,38 @@ import path from "node:path";
 
 import { API_URL, AUTH_DIR, storageStateFor, type Fixture, type Persona } from "./support";
 
+function assertNonProductionTarget(baseURL: string): void {
+  if (process.env.E2E_CONFIRM_NON_PRODUCTION !== "1") {
+    throw new Error(
+      "E2E safety stop: set E2E_CONFIRM_NON_PRODUCTION=1 only after confirming the frontend and API point to an isolated, disposable test environment.",
+    );
+  }
+
+  for (const [label, value] of [["frontend", baseURL], ["API", API_URL]] as const) {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      throw new Error(`E2E safety stop: invalid ${label} URL: ${value}`);
+    }
+
+    const hostname = url.hostname.toLowerCase();
+    if (hostname === "plutusbiztech.com" || hostname.endsWith(".plutusbiztech.com")) {
+      throw new Error(`E2E safety stop: ${label} URL points to the Plutus production domain.`);
+    }
+    if (url.protocol !== "https:" && hostname !== "localhost" && hostname !== "127.0.0.1" && hostname !== "::1") {
+      throw new Error(`E2E safety stop: remote ${label} targets must use HTTPS.`);
+    }
+  }
+}
+
 // One organisation per run, with an admin, an auditor (read-only) and an HR
 // manager (no inventory access), each signed in once through the real login
 // page and saved as browser storage for the specs to reuse.
 export default async function globalSetup(config: FullConfig): Promise<void> {
   const baseURL = config.projects[0].use.baseURL ?? "http://localhost:3000";
+  assertNonProductionTarget(baseURL);
+
   const run = Date.now().toString(36);
   const password = "s3cret-pass-e2e";
   const emails: Record<Persona, string> = {
