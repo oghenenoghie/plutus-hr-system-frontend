@@ -22,6 +22,12 @@ type FileResult = {
   rowErrors?: EmployeeBulkImportResult["row_errors"];
 };
 
+function normalizePastedTable(value: string) {
+  if (!value.includes("\t")) return value;
+  return value.split(/\r?\n/).filter((line) => line.length > 0).map((line) =>
+    line.split("\t").map((cell) => JSON.stringify(cell)).join(",")
+  ).join("\n");
+}
 function fileId(file: File) {
   return `${file.name}-${file.size}-${file.lastModified}`;
 }
@@ -96,7 +102,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
       }
     }
     for (const item of queued) createdTotal += await importOne(item.name, item.csv);
-    if (pastedCsv.trim()) createdTotal += await importOne("Pasted CSV", pastedCsv);
+    if (pastedCsv.trim()) createdTotal += await importOne("Pasted data", normalizePastedTable(pastedCsv));
     if (createdTotal > 0) onImported();
     if (createdTotal > 0) showToast(`${createdTotal} employee record(s) imported`, "good");
     setFiles([]);
@@ -155,7 +161,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
               {files.map((file) => (
                 <li key={fileId(file)} className="flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate">{file.name} <span className="text-xs text-ink-soft">({Math.max(1, Math.round(file.size / 1024))} KB)</span></span>
-                  <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => removeFile(fileId(file))}>Remove</Button>
+                  <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => removeFile(fileId(file))}>Remove</Button>
                 </li>
               ))}
             </ul>
@@ -169,6 +175,13 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
             rows={5}
             value={pastedCsv}
             onChange={(event) => setPastedCsv(event.target.value)}
+            onPaste={(event) => {
+              const clipboardFiles = event.clipboardData.files;
+              if (clipboardFiles.length > 0) {
+                event.preventDefault();
+                addFiles(clipboardFiles);
+              }
+            }}
             placeholder="Paste copied spreadsheet cells or CSV text here…"
             disabled={busy}
           />
@@ -188,7 +201,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
                   <tr key={item.id}>
                     <Td>{item.name}</Td>
                     <Td>
-                      <Badge tone={item.status === "imported" ? "good" : item.status === "importing" ? "info" : item.status === "queued" ? "neutral" : "bad"}>
+                      <Badge tone={item.status === "imported" ? "good" : item.status === "importing" ? "warn" : item.status === "queued" ? "neutral" : "bad"}>
                         {item.status}
                       </Badge>
                     </Td>
