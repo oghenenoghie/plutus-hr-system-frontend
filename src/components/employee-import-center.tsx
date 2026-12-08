@@ -54,8 +54,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
     setFiles((current) => current.filter((file) => fileId(file) !== id));
   }
 
-  async function importOne(name: string, csv: string) {
-    const id = name;
+  async function importOne(name: string, csv: string, id: string) {
     setResults((current) => [...current, { id, name, status: "importing", created: 0, failed: 0 }]);
     try {
       const outcome = await employeesApi.bulkImport({ csv_content: csv });
@@ -81,7 +80,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
     if (busy) return;
     setBusy(true);
     let createdTotal = 0;
-    const queued: { name: string; csv: string }[] = [];
+    const queued: { name: string; csv: string; id: string }[] = [];
     for (const file of files) {
       if (!/\.csv$/i.test(file.name) && file.type !== "text/csv") {
         setResults((current) => [...current, {
@@ -93,7 +92,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
       try {
         const csv = await file.text();
         if (!csv.trim()) throw new Error("The file is empty.");
-        queued.push({ name: file.name, csv });
+        queued.push({ name: file.name, csv, id: fileId(file) });
       } catch (error) {
         setResults((current) => [...current, {
           id: fileId(file), name: file.name, status: "failed", created: 0, failed: 0,
@@ -101,8 +100,8 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
         }]);
       }
     }
-    for (const item of queued) createdTotal += await importOne(item.name, item.csv);
-    if (pastedCsv.trim()) createdTotal += await importOne("Pasted data", normalizePastedTable(pastedCsv));
+    for (const item of queued) createdTotal += await importOne(item.name, item.csv, item.id);
+    if (pastedCsv.trim()) createdTotal += await importOne("Pasted data", normalizePastedTable(pastedCsv), `pasted-${results.length}`);
     if (createdTotal > 0) onImported();
     if (createdTotal > 0) showToast(`${createdTotal} employee record(s) imported`, "good");
     setFiles([]);
