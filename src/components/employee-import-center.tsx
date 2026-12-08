@@ -10,6 +10,12 @@ import { Table, Td, Th, Thead } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api/client";
 import { employeesApi } from "@/lib/api/endpoints";
+import {
+  OPTIONAL_EMPLOYEE_COLUMN_GROUPS,
+  REQUIRED_EMPLOYEE_COLUMNS,
+  employeeImportTemplate,
+  toImportCsv,
+} from "@/lib/employee-import";
 import type { EmployeeBulkImportResult } from "@/lib/types";
 
 type FileResult = {
@@ -22,19 +28,26 @@ type FileResult = {
   rowErrors?: EmployeeBulkImportResult["row_errors"];
 };
 
-function normalizePastedTable(value: string) {
-  if (!value.includes("\t")) return value;
-  return value.split(/\r?\n/).filter((line) => line.length > 0).map((line) =>
-    line.split("\t").map((cell) => JSON.stringify(cell)).join(",")
-  ).join("\n");
-}
+const SUPPORTED_NAME = /\.(csv|tsv|txt)$/i;
+const SUPPORTED_TYPES = new Set(["text/csv", "text/tab-separated-values", "text/plain"]);
+
 function fileId(file: File) {
   return `${file.name}-${file.size}-${file.lastModified}`;
+}
+
+function downloadTemplate() {
+  const url = URL.createObjectURL(new Blob([employeeImportTemplate()], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "employee-import-template.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
   const { showToast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
+  const runRef = useRef(0);
   const [files, setFiles] = useState<File[]>([]);
   const [results, setResults] = useState<FileResult[]>([]);
   const [pastedCsv, setPastedCsv] = useState("");
@@ -79,29 +92,35 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
   async function importSelected() {
     if (busy) return;
     setBusy(true);
+    // Each run gets its own result ids, so importing the same file again
+    // never shares an id (and a row in the results table) with an earlier run.
+    runRef.current += 1;
+    const run = runRef.current;
+    setResults([]);
     let createdTotal = 0;
     const queued: { name: string; csv: string; id: string }[] = [];
     for (const file of files) {
-      if (!/\.(csv|tsv)$/i.test(file.name) && file.type !== "text/csv" && file.type !== "text/tab-separated-values") {
+      const id = `${run}:${fileId(file)}`;
+      if (!SUPPORTED_NAME.test(file.name) && !SUPPORTED_TYPES.has(file.type)) {
         setResults((current) => [...current, {
-          id: fileId(file), name: file.name, status: "unsupported", created: 0, failed: 0,
-          message: "Unsupported format. Convert this file to CSV or TSV before importing.",
+          id, name: file.name, status: "unsupported", created: 0, failed: 0,
+          message: "Unsupported format. Save the sheet as CSV (or tab-separated text) before importing.",
         }]);
         continue;
       }
       try {
-        const csv = await file.text();
-        if (!csv.trim()) throw new Error("The file is empty.");
-        queued.push({ name: file.name, csv: /\.tsv$/i.test(file.name) ? normalizePastedTable(csv) : csv, id: fileId(file) });
+        const text = await file.text();
+        if (!text.trim()) throw new Error("The file is empty.");
+        queued.push({ name: file.name, csv: toImportCsv(text), id });
       } catch (error) {
         setResults((current) => [...current, {
-          id: fileId(file), name: file.name, status: "failed", created: 0, failed: 0,
+          id, name: file.name, status: "failed", created: 0, failed: 0,
           message: error instanceof Error ? error.message : "Could not read this file.",
         }]);
       }
     }
     for (const item of queued) createdTotal += await importOne(item.name, item.csv, item.id);
-    if (pastedCsv.trim()) createdTotal += await importOne("Pasted data", normalizePastedTable(pastedCsv), `pasted-${results.length}`);
+    if (pastedCsv.trim()) createdTotal += await importOne("Pasted data", toImportCsv(pastedCsv), `${run}:pasted`);
     if (createdTotal > 0) onImported();
     if (createdTotal > 0) showToast(`${createdTotal} employee record(s) imported`, "good");
     setFiles([]);
@@ -117,13 +136,48 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
       <div className="flex flex-1 flex-col gap-4">
         <p className="text-[13px] text-ink-soft">
           Add employee records from CSV files. Select CSV or TSV files from your computer, drag and drop them below,
-          or paste CSV rows. Each file is processed independently so one failed file does not block the others.
+          or paste rows copied from a spreadsheet. Each file is processed independently so one failed file does not
+          block the others, and a bad row is reported without stopping the rest of its file.
         </p>
+
+        <section aria-labelledby="employee-import-columns" className="rounded-panel border border-border p-3 text-[13px]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="employee-import-columns" className="text-xs font-bold uppercase tracking-wide text-ink-soft">
+              Columns
+            </h3>
+            <Button type="button" size="sm" variant="secondary" onClick={downloadTemplate}>
+              Download template
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-ink-soft">
+            The first row must hold the column names below (any order, upper or lower case). Every new employee needs:
+          </p>
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+            {REQUIRED_EMPLOYEE_COLUMNS.map((column) => (
+              <li key={column.name}>
+                <code className="font-mono text-xs font-bold">{column.name}</code>
+                <span className="text-xs text-ink-soft"> — {column.hint}</span>
+              </li>
+            ))}
+          </ul>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-xs font-semibold">Optional columns</summary>
+            <p className="mt-1 text-xs text-ink-soft">Leave a cell blank, or leave the column out, when you don&apos;t have the value.</p>
+            <dl className="mt-2 space-y-1 text-xs">
+              {OPTIONAL_EMPLOYEE_COLUMN_GROUPS.map((group) => (
+                <div key={group.label}>
+                  <dt className="font-semibold">{group.label}</dt>
+                  <dd className="font-mono text-ink-soft">{group.columns.join(", ")}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </section>
 
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,.tsv,text/csv,text/tab-separated-values"
+          accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
           multiple
           className="sr-only"
           onChange={(event) => {
@@ -171,6 +225,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
           <label htmlFor="employee-import-paste" className="mb-1 block text-sm font-semibold">Paste CSV data</label>
           <Textarea
             id="employee-import-paste"
+            className="font-mono"
             rows={5}
             value={pastedCsv}
             onChange={(event) => setPastedCsv(event.target.value)}
@@ -181,10 +236,10 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
                 addFiles(clipboardFiles);
               }
             }}
-            placeholder="Paste copied spreadsheet cells or CSV text here…"
+            placeholder={"employee_number,full_name,state_of_residence,employment_type,date_of_joining,basic_minor,housing_minor,transport_minor\nEMP-101,Bisi Adeyemi,Lagos,permanent,2026-01-01,30000000,15000000,5000000"}
             disabled={busy}
           />
-          <p className="mt-1 text-xs text-ink-soft">Include the header row. Copy cells from Excel and paste them here, or save the workbook as CSV/TSV first.</p>
+          <p className="mt-1 text-xs text-ink-soft">Include the header row. Copy cells from Excel or Google Sheets and paste them here, or paste CSV text.</p>
         </div>
 
         {results.length > 0 ? (
@@ -208,7 +263,12 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
                     <Td align="right">{item.failed}</Td>
                     <Td className="text-xs text-ink-soft">
                       {item.message}
-                      {item.rowErrors?.map((row) => <div key={row.row}>Row {row.row}: {row.error}</div>)}
+                      {item.rowErrors?.map((row, index) => (
+                        <div key={`${row.row}-${index}`}>
+                          Row {row.row}
+                          {row.employee_number ? ` (${row.employee_number})` : ""}: {row.error}
+                        </div>
+                      ))}
                     </Td>
                   </tr>
                 ))}
