@@ -85,7 +85,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
       if (!/\.(csv|tsv)$/i.test(file.name) && file.type !== "text/csv" && file.type !== "text/tab-separated-values") {
         setResults((current) => [...current, {
           id: fileId(file), name: file.name, status: "unsupported", created: 0, failed: 0,
-          message: "Unsupported format. Employee directory import currently accepts CSV and TSV files.",
+          message: "Unsupported format. Convert this file to CSV or TSV before importing.",
         }]);
         continue;
       }
@@ -123,7 +123,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,.xlsx,.xls,.xlsm,.tsv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          accept=".csv,.tsv,text/csv,text/tab-separated-values"
           multiple
           className="sr-only"
           onChange={(event) => {
@@ -184,7 +184,7 @@ export function EmployeeImportCenter({ onClose, onImported }: { onClose: () => v
             placeholder="Paste copied spreadsheet cells or CSV text here…"
             disabled={busy}
           />
-          <p className="mt-1 text-xs text-ink-soft">Include the header row. You can copy cells from Excel and paste them here.</p>
+          <p className="mt-1 text-xs text-ink-soft">Include the header row. Copy cells from Excel and paste them here, or save the workbook as CSV/TSV first.</p>
         </div>
 
         {results.length > 0 ? (
