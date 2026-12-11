@@ -177,7 +177,7 @@ test("1. an employee without a TIN shows in a pay run, is named as the blocker, 
   await page.evaluate(() => window.sessionStorage.removeItem("plutus.print.called"));
   await page.goto(`/print/bills/${bill.id}`);
   await expect(page.getByRole("heading", { name: "Vendor Bill" })).toBeVisible();
-  await expect(page.getByText(`PREVIEW-${RUN}`)).toBeVisible();
+  await expect(page.getByText(`PREVIEW-${RUN}`, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.sessionStorage.getItem("plutus.print.called"))).toBeNull();
   await page.getByRole("button", { name: "Print" }).click();
   expect(await page.evaluate(() => window.sessionStorage.getItem("plutus.print.called"))).toBe("yes");
@@ -223,7 +223,7 @@ test("2. an invoice charges VAT at 7.5% or a named rate and prints our TIN at th
   expect(await accessibilityViolations(page)).toEqual([]);
   await invoiceForm.getByRole("button", { name: "Create Customer Invoice" }).click();
   await expect(invoiceForm).toBeHidden();
-  await expect(page.getByRole("cell", { name: /₦107,500/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /₦107,500.*VAT 7\.5%/ })).toBeVisible();
 
   await newInvoice("100000", { label: "Other rate", name: "Ghana VAT 15%", percent: "15" });
   await expect(page.getByRole("dialog").getByText("₦115,000")).toBeVisible();
