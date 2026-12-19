@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Banknote, CalendarDays, Landmark, LayoutGrid, Megaphone, Receipt, UserPlus, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarDays, Landmark, LayoutGrid, Megaphone, Receipt, UserPlus, type LucideIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/confirm-action-button";
 
 interface QuickLink {
