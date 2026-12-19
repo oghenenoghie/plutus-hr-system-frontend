@@ -288,7 +288,7 @@ export default function DashboardPage() {
         />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-[1.75fr_1fr]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,0.92fr)]">
         <WorkforceOverviewCard
           workforce={workforce.data}
           loading={!analyticsReady || workforce.loading}
@@ -296,12 +296,15 @@ export default function DashboardPage() {
           unavailable={analyticsReady && !canWorkforce}
           currentYear={today.slice(0, 4)}
         />
-        <DepartmentDistributionCard
-          workforce={workforce.data}
-          loading={!analyticsReady || workforce.loading}
-          error={workforce.error}
-          unavailable={analyticsReady && !canWorkforce}
-        />
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-1">
+          <DepartmentDistributionCard
+            workforce={workforce.data}
+            loading={!analyticsReady || workforce.loading}
+            error={workforce.error}
+            unavailable={analyticsReady && !canWorkforce}
+          />
+          <QuickActions pages={pages} onAnnounce={() => setBroadcasting(true)} onRunReminders={runReminders} />
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
@@ -355,8 +358,6 @@ export default function DashboardPage() {
           </div>
         </Card>
       ) : null}
-
-      <QuickActions pages={pages} onAnnounce={() => setBroadcasting(true)} onRunReminders={runReminders} />
 
       {broadcasting ? <BroadcastModal onClose={() => setBroadcasting(false)} /> : null}
     </div>
