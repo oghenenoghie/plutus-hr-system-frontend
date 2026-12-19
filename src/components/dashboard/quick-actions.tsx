@@ -33,41 +33,47 @@ export function QuickActions({
 }) {
   const links = LINKS.filter((link) => pages.has(link.page));
   return (
-    <section aria-labelledby="quick-actions" className="rounded-card border border-border bg-surface p-5">
-      <h2 id="quick-actions" className="mb-4 text-sm font-extrabold text-ink">
-        Quick actions
-      </h2>
-      <div className="flex flex-wrap gap-2.5">
-        {links.map((link, index) => {
+    <section aria-labelledby="quick-actions" className="dashboard-panel min-w-0 p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 id="quick-actions" className="text-sm font-extrabold text-ink">Quick actions</h2>
+        <Link href="/feature-map" className="text-[11px] font-bold text-primary hover:underline">All modules</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        {links.map((link) => {
           const Icon = link.icon;
           return (
             <Link
               key={link.href}
               href={link.href}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-btn border px-4 text-[13px] font-bold ${
-                index === 0
-                  ? "border-primary bg-primary text-white hover:bg-primary-dark"
-                  : "border-border bg-surface text-ink hover:border-primary/40 hover:bg-primary-tint/40"
-              }`}
+              className="group flex min-h-[88px] flex-col items-start justify-between rounded-xl border border-border bg-surface-muted/70 p-3 transition-colors hover:border-primary/35 hover:bg-primary-tint/50"
             >
-              <Icon size={16} strokeWidth={2} aria-hidden="true" />
-              {link.label}
-              {index === 0 ? <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
+              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary-tint text-primary">
+                <Icon size={17} strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span className="text-[12px] font-bold leading-tight text-ink group-hover:text-primary">{link.label}</span>
             </Link>
           );
         })}
-        <Button variant="secondary" onClick={onAnnounce}>
-          <Megaphone size={16} strokeWidth={2} aria-hidden="true" />
-          Send Announcement
-        </Button>
-        <ConfirmActionButton
-          action={onRunReminders}
-          label="Run Reminders"
-          tone="primary"
-          confirmTitle="Run the reminder job now?"
-          confirmMessage="Notifies admins/payroll managers of upcoming statutory deadlines and stale approval requests. Intended to run on a schedule externally, but safe to trigger on demand."
-          confirmLabel="Run"
-        />
+        <button
+          type="button"
+          onClick={onAnnounce}
+          className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border border-border bg-surface-muted/70 p-3 text-left transition-colors hover:border-primary/35 hover:bg-primary-tint/50"
+        >
+          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary-tint text-primary">
+            <Megaphone size={17} strokeWidth={2} aria-hidden="true" />
+          </span>
+          <span className="text-[12px] font-bold leading-tight text-ink">Send announcement</span>
+        </button>
+        <div className="col-span-2">
+          <ConfirmActionButton
+            action={onRunReminders}
+            label="Run reminders"
+            tone="primary"
+            confirmTitle="Run the reminder job now?"
+            confirmMessage="Notifies admins/payroll managers of upcoming statutory deadlines and stale approval requests. Intended to run on a schedule externally, but safe to trigger on demand."
+            confirmLabel="Run"
+          />
+        </div>
       </div>
     </section>
   );
