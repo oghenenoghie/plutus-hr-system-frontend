@@ -1,0 +1,61 @@
+name: Playwright E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      frontend_url:
+        description: HTTPS URL of the isolated, already-running Plutus frontend
+        required: true
+        type: string
+      api_url:
+        description: HTTPS URL of the isolated Plutus API, including /api/v1
+        required: true
+        type: string
+      confirm_isolated_environment:
+        description: I confirm both URLs use a disposable non-production environment and database
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    if: inputs.confirm_isolated_environment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E_CONFIRM_NON_PRODUCTION: "1"
+      E2E_BASE_URL: ${{ inputs.frontend_url }}
+      E2E_API_URL: ${{ inputs.api_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end suite
+        run: npm run test:e2e
+
+      - name: Upload Playwright report and failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plutus-playwright-e2e-${{ github.run_number }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
