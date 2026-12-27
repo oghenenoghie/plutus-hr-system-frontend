@@ -30,7 +30,8 @@ src/
                           reports, settlement, simulation, analytics
     me/                   employee self-service surface (single page, no admin nav)
   components/
-    layout/               Sidebar, TopBar, PageHeader
+    layout/               Sidebar (collapsible) and phone menu, TopBar, account menu,
+                          Breadcrumbs, PageHeader
     ui/                   Card, Badge, Button, Input, Table, KpiTile, Avatar, ...
     analytics/            analytics shell, filter bar, KPI cards, chart cards,
                           drill-down drawer, and the SVG charts in charts/
