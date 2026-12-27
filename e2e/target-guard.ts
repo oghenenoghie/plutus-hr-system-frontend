@@ -10,7 +10,11 @@ const PRODUCTION_DOMAINS = ["plutusng.com", "plutusbiztech.com"];
 
 // The production API. The frontend's own production build settings are read
 // as well, so the guard follows the API if it moves.
-const KNOWN_PRODUCTION_API_HOSTS = ["plutus-api-production-5678.up.railway.app"];
+const KNOWN_PRODUCTION_API_HOSTS = [
+  "plutus-hr-system-production.up.railway.app",
+  // The retired API, taken offline in October 2026.
+  "plutus-api-production-5678.up.railway.app",
+];
 
 // Railway's generated domains name the environment: <service>-production-<id>.
 const RAILWAY_PRODUCTION_HOST = /^[a-z0-9-]+-production(-[a-z0-9]+)?\.up\.railway\.app$/;
