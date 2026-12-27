@@ -12,7 +12,7 @@ Before any test data is created, global setup now requires:
 E2E_CONFIRM_NON_PRODUCTION=1
 ```
 
-This is an explicit operator acknowledgement, not a substitute for isolation. The setup also rejects the Plutus production domain and requires HTTPS for remote targets. Use a disposable database and a non-production frontend/API environment only.
+This is an explicit operator acknowledgement, not a substitute for isolation. The setup also rejects Plutus production addresses (`plutusng.com` and its subdomains, the production API named in `.env.production`, and Railway `-production` domains) and requires HTTPS for remote targets. The checks live in `e2e/target-guard.ts`. Use a disposable database and a non-production frontend/API environment only.
 
 ## Existing coverage
 
